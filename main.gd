@@ -59,6 +59,9 @@ var roster_ids: PackedInt64Array
 var roster_style: StyleBoxFlat
 var absorb_style: StyleBoxFlat
 var absorb_target := -1
+var tapped_ally := -1
+var pressed_ally := -1
+var press_position := Vector2.ZERO
 var drag_source := -1
 var stats: Label
 var wild_control: SpinBox
@@ -120,18 +123,22 @@ func _build_ui() -> void:
 		fallback_icons.append(ImageTexture.create_from_image(image))
 	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.scroll_deadzone = 12
+	scroll.scroll_started.connect(func() -> void: pressed_ally = -1)
 	add_child(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	resized.connect(_fit_scroll)
+	_fit_scroll()
 	var margin := MarginContainer.new()
 	for edge in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + edge, 20)
+		margin.add_theme_constant_override("margin_" + edge, 12)
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	margin.add_child(column)
-	_label(column, "TỨ LINH  /  SLOT-BATTLER", 14, Color("68e0b5"))
-	_label(column, "Linh Thú Slot", 34)
+	_label(column, "Linh Thú Slot", 28)
 	relic_badges = RichTextLabel.new()
 	relic_badges.fit_content = true
 	relic_badges.scroll_active = false
@@ -142,10 +149,14 @@ func _build_ui() -> void:
 	relic_badges.hide()
 
 	var machine := _card(column)
+	balance = _label(machine, "", 17, Color("9aecd1"))
+	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var frame := Control.new()
-	frame.custom_minimum_size.y = 192
+	frame.mouse_filter = Control.MOUSE_FILTER_PASS
+	frame.custom_minimum_size.y = 162
 	machine.add_child(frame)
 	board = GridContainer.new()
+	board.mouse_filter = Control.MOUSE_FILTER_PASS
 	board.columns = 3
 	board.add_theme_constant_override("h_separation", 7)
 	board.add_theme_constant_override("v_separation", 7)
@@ -153,6 +164,7 @@ func _build_ui() -> void:
 	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for i in range(9):
 		var tile := PanelContainer.new()
+		tile.mouse_filter = Control.MOUSE_FILTER_PASS
 		tile.clip_contents = true
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tile.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -190,13 +202,8 @@ func _build_ui() -> void:
 	board.resized.connect(overlay.queue_redraw)
 	_clear_grid()
 
-	var actions := HBoxContainer.new()
-	machine.add_child(actions)
-	spin_button = _button(actions, "QUAY  ·  10 XU", _spin)
-	spin_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	balance = _label(actions, "", 18, Color("9aecd1"))
-	balance.autowrap_mode = TextServer.AUTOWRAP_OFF
-	balance.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	spin_button = _button(machine, "QUAY  ·  10 XU", _spin)
+	spin_button.custom_minimum_size.y = 56
 	restart_button = _button(machine, "Chơi lại với 1.000 xu", _restart)
 	slot_status = _label(machine, "Quay để triệu hồi linh thú.")
 
@@ -220,6 +227,7 @@ func _build_ui() -> void:
 	battle_status = _label(arena, "Đang chờ linh thú xuất trận.", 14, Color("bac9df"))
 	var skill_toggle := CheckButton.new()
 	skill_toggle.text = "Xem kỹ năng linh thú"
+	skill_toggle.custom_minimum_size.y = 50
 	arena.add_child(skill_toggle)
 	var skill_book := VBoxContainer.new()
 	arena.add_child(skill_book)
@@ -241,9 +249,11 @@ func _build_ui() -> void:
 	wild_control.max_value = 0.05
 	wild_control.step = 0.001
 	wild_control.value = 0.02
+	wild_control.custom_minimum_size.y = 50
 	wild_row.add_child(wild_control)
 	luck_control = CheckButton.new()
 	luck_control.text = "Bật hidden luck và pity"
+	luck_control.custom_minimum_size.y = 50
 	luck_control.button_pressed = true
 	lab.add_child(luck_control)
 	luck_control.toggled.connect(func(_enabled: bool) -> void: _refresh())
@@ -260,6 +270,12 @@ func _build_ui() -> void:
 		comparison_lines.append(_label(table, "—"))
 	compare_status = _label(lab, "Cùng lưới gốc cho hai chế độ, tính từ wave 2.", 14, Color("bac9df"))
 	_build_overlays()
+
+
+func _fit_scroll() -> void:
+	var gutter := maxf(0.0, (size.x - 500.0) / 2.0)
+	scroll.offset_left = gutter
+	scroll.offset_right = -gutter
 
 
 func _build_overlays() -> void:
@@ -315,9 +331,21 @@ func _modal_card(shade: ColorRect) -> VBoxContainer:
 	shade.color = Color(0.025, 0.035, 0.065, 0.86)
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var modal_scroll := ScrollContainer.new()
+	modal_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	modal_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	modal_scroll.scroll_deadzone = 12
+	shade.add_child(modal_scroll)
+	modal_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	modal_scroll.offset_top = 12
+	modal_scroll.offset_bottom = -12
 	var center := CenterContainer.new()
-	shade.add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	modal_scroll.add_child(center)
+	shade.visibility_changed.connect(func() -> void:
+		if shade.visible:
+			modal_scroll.scroll_vertical = 0)
 	var stack := VBoxContainer.new()
 	stack.custom_minimum_size.x = 300
 	center.add_child(stack)
@@ -623,6 +651,8 @@ func _restart() -> void:
 	upgrade_screen.hide()
 	promotion_screen.hide()
 	deferred_boss_victory = {}
+	tapped_ally = -1
+	pressed_ally = -1
 	battle_pending = false
 	coins = START_COINS
 	spins = 0
@@ -686,7 +716,7 @@ func _refresh() -> void:
 
 func _build_roster(arena: VBoxContainer) -> void:
 	roster_title = _label(arena, "", 16, Color("9aecd1"))
-	_label(arena, "Kéo một linh thú lên đồng loại để hấp thụ.", 13, Color("bac9df"))
+	_label(arena, "Chạm linh thú nguồn, rồi chạm mục tiêu cùng loại để hấp thụ.", 14, Color("bac9df"))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	arena.add_child(grid)
@@ -700,14 +730,16 @@ func _build_roster(arena: VBoxContainer) -> void:
 	roster_ids.resize(Combat.MAX_ALLIES)
 	for index in Combat.MAX_ALLIES:
 		var card := PanelContainer.new()
-		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.add_theme_stylebox_override("panel", roster_style)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.mouse_default_cursor_shape = Control.CURSOR_DRAG
-		card.set_drag_forwarding(_drag_ally.bind(index), _test_ally_drop.bind(index), _drop_ally.bind(index))
+		card.gui_input.connect(_roster_input.bind(index))
+		if not DisplayServer.is_touchscreen_available():
+			card.set_drag_forwarding(_drag_ally.bind(index), _test_ally_drop.bind(index), _drop_ally.bind(index))
 		grid.add_child(card)
 		roster_cards.append(card)
-		roster_labels.append(_label(card, "", 13))
+		roster_labels.append(_label(card, "", 14))
 
 
 func _refresh_roster() -> void:
@@ -729,11 +761,52 @@ func _refresh_roster() -> void:
 			unit_name, unit.level, _health(unit.hp), unit.max_hp, unit.core_damage, xp, unit.imprint,
 			Combat.SKILL_NAMES[kind], unit.skill_turns, Combat.SKILL_INTERVAL, shield]
 		roster_labels[index].add_theme_color_override("font_color", INKS[kind])
+	if tapped_ally != -1 and (not roster_ids.has(tapped_ally) or spinning or _decision_pending()):
+		tapped_ally = -1
+	_paint_roster_cards()
+
+
+func _roster_input(event: InputEvent, index: int) -> void:
+	if event is InputEventMouseMotion and event.position.distance_to(press_position) > 12.0:
+		pressed_ally = -1
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var id := roster_ids[index]
+	if event.pressed:
+		pressed_ally = id
+		press_position = event.position
+		return
+	var was_pressed := pressed_ally == id
+	pressed_ally = -1
+	if not was_pressed or id == 0 or spinning or _decision_pending():
+		return
+	if id == tapped_ally:
+		tapped_ally = -1
+	elif _can_absorb(tapped_ally, id):
+		var source := tapped_ally
+		tapped_ally = -1
+		_absorb(source, id)
+	else:
+		tapped_ally = id
+	_paint_roster_cards()
+
+
+func _paint_roster_cards() -> void:
+	for index in roster_cards.size():
+		if roster_ids[index] == 0:
+			continue
+		var id := roster_ids[index]
+		var selected := index == absorb_target or id == tapped_ally \
+			or (tapped_ally != -1 and _can_absorb(tapped_ally, id))
+		roster_cards[index].add_theme_stylebox_override("panel", absorb_style if selected else roster_style)
 
 
 func _drag_ally(_position: Vector2, index: int) -> Variant:
 	if spinning or _decision_pending() or roster_ids[index] == 0:
 		return null
+	tapped_ally = -1
+	pressed_ally = -1
+	_paint_roster_cards()
 	var preview := Label.new()
 	preview.text = roster_labels[index].text.get_slice("\n", 0)
 	preview.add_theme_stylebox_override("normal", absorb_style)
@@ -867,6 +940,7 @@ func _draw_paths() -> void:
 
 func _card(parent: VBoxContainer) -> VBoxContainer:
 	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	var background := _box(Color("18253b"), 15)
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		background.set_content_margin(side, 13)
@@ -892,7 +966,8 @@ func _label(parent: Control, text: String, font_size: int = 16, ink: Color = Col
 func _button(parent: Control, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size.y = 39
+	button.custom_minimum_size.y = 50
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.add_theme_stylebox_override("normal", _box(Color("2d4c56"), 8))
 	button.add_theme_stylebox_override("hover", _box(Color("386576"), 8))
 	button.add_theme_stylebox_override("pressed", _box(Color("25515e"), 8))
