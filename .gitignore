@@ -1,0 +1,6 @@
+# Generated Godot 4 cache and import metadata
+/.godot/
+*.import
+
+# Local editor and OS metadata
+.DS_Store
