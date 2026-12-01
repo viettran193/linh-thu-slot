@@ -1,48 +1,111 @@
-# Linh Thú Slot
+# Slot Linh Thú — MVP Độ Kiếp
 
-Mở `project.godot` bằng Godot 4.4 và nhấn F5. Chọn **QUAY** để triệu hồi linh thú. Linh thú sống sót tiếp tục chiến đấu; hết đội hình sẽ mất tối đa 50 xu và quái hồi đầy máu ở cùng wave. Giá mặc định là 10 xu mỗi lượt. Chuỗi dùng để sửa kết quả chỉ tính từ wave 2. Pity bảo đảm lượt sau 8 lần thua hợp lệ: nếu không có đường suýt thắng thì sửa hai ô.
+Mở **project.godot bằng Godot 4.4**, nhấn **F5**. Khung dọc **720×1280**,
+cửa sổ mặc định 360×640; giữ tỷ lệ khi đổi kích thước. Không xu, save hay tài nguyên
+ảnh/âm thanh ngoài; bốn linh thú và Wild vẫn là hình khối WebGL Compatibility.
 
-So sánh chạy 100.000 lưới chung cho cả hai chế độ, tính như wave 2 trở đi, không dùng xu của ván thật.
+## Hai pha mỗi màn
 
-Tiến trình tự lưu sau lượt quay, thay đổi máu đội hình, qua wave, nhận Pháp Bảo, hấp thụ và thăng hạng. **Tiếp tục** khôi phục đội hình và máu như lần lưu; quái bắt đầu lại với đầy máu. Phần thưởng boss chưa chọn vẫn giữ nguyên các lá được đề nghị. File lưu cũ được tiếp tục với đội hình trống. **Chơi mới** xóa ván cũ. Trên Web, file lưu nằm trong trình duyệt và gắn với địa chỉ đang chơi.
+- **Dựng Đội Hình**: đúng 3 lượt mới mỗi màn/lần thử lại. QUAY chỉ triệu hồi/gộp
+  bản sao, không chạy đồng hồ, đòn đánh hoặc thiêu đốt. Không tự xuất trận.
+- **XUẤT TRẬN**: có quân thì có thể xuất sớm, bỏ lượt chưa dùng. Khóa cả hai nút
+  khi đang giải lượt quay hoặc giao chiến. Hết lượt thì nút xuất trận nổi bật.
+- **Đội trống, hết lượt**: vẫn được xuất trận; tính thua bình thường, mất 50 HP,
+  thử lại cùng màn với 3 lượt. Đội trống còn lượt không xuất được; không tặng quân.
+- **Giao Chiến**: tự đánh mỗi 0,8 giây, không tiếp viện. Quái đánh quân sống gần
+  nhất theo vị trí cố định (hòa khoảng cách thì ô nhỏ hơn), không đánh người chơi
+  theo thời gian. Quân ngã giữ ô, ngừng đánh, không được Kỳ Lân hồi sinh giữa trận.
+- **Thắng màn**: hồi đầy **toàn bộ roster**, kể cả quân đã ngã; giữ ID/ô, số bản sao,
+  sao, phúc và buff. Chờ 0,9 giây rồi màn tiếp theo với 3 lượt. Hạ **Niên Thú màn
+  4/4** là thắng ván ngay; không màn 5.
+- **Thua trận**: trừ đúng 50 HP một lần (HP kẹp 0..160). Còn HP: hồi đầy roster,
+  reset quái, lửa và đồng hồ; thử lại **cùng màn**, 3 lượt. Hết HP: THUA.
+  CHƠI LẠI trên màn thắng/thua xóa mọi tiến trình.
 
-## Web
+## Đội hình, trận pháp và Độ Kiếp
 
-Dùng preset Web của Godot 4.4 (cần export templates đúng phiên bản); xuất release ra web/index.html. Để chơi bản đã xuất, từ thư mục dự án chạy:
+- Có đúng 5 ô: 3 trước ưu tiên Huyền Vũ/Thanh Long, 2 sau ưu tiên Chu Tước/Kỳ Lân.
+  Chọn ô ưu tiên trống rồi ô trống còn lại theo thứ tự cố định. Quân không đi
+  trong model; động tác lao tới chỉ là hiệu ứng hiển thị, không đổi mục tiêu.
+- Cùng loài luôn gộp, nên bình thường 4 loài dùng tối đa 4/5 ô. Nếu roster đầy
+  và không có loài trùng: từ chối bản sao mới, hiện thông báo, không sinh quân thứ 6.
+- **1★ Sơ Cấp**: bản sao đầu tiên. **2★ Linh Thú**: tổng 3 bản sao, HP/ATK ×1,8,
+  hình ×1,2. **3★ Thần Thú**: tổng 6 bản sao, HP/ATK ×3,2, hình ×1,35.
+  Bản sao thứ 6 chỉ lên sao; từ bản thứ 7 mỗi bản thêm **+15% HP/ATK vĩnh viễn**.
+- Công thức mỗi chỉ số = gốc × hệ số sao × `(1 + 0,15 × số phúc)` × buff trận pháp.
+  Không nhân lặp lên chỉ số đã scale. Mỗi lần gộp trong prep hồi đầy quân đó.
+- Đúng 5 paylines: trên (Thiên +50% ATK), giữa (Nhân **2 bản sao tuần tự**),
+  dưới (Địa +50% HP), hai chéo (+30% cả hai); không tính cột.
+  Buff **giữ hệ số cao nhất riêng cho ATK và HP**, không cộng dồn đường lặp,
+  không xóa buff cũ khi gộp. Thiên rồi Địa cho ×1,5 cả hai; chéo sau đó không giảm.
+- Tất cả đường thắng xử lý theo thứ tự trên, giữa, dưới, chéo xuống, chéo lên.
+  Wild thay một loài; không nối hai loài khác nhau. Ba Wild luôn là Thanh Long.
+  Mỗi ô độc lập, năm biểu tượng cùng xác suất 20%, không pity hay sửa kết quả.
+- Thanh Long: tam giác xanh L, gốc 40 HP / 25 ATK; Huyền Vũ: vuông xanh V, 120/10;
+  Chu Tước: thoi đỏ T, 50/15; Kỳ Lân: tròn vàng K, 60/10.
+- Kỳ Lân hồi tối đa 15 HP cho mỗi quân sống khi nhận bản sao và mỗi đòn đánh;
+  số xanh là lượng **thực hồi**, không vượt max HP. Nhân kích hoạt hai lần nhận.
+- Chu Tước gây 3 nhịp lửa, mỗi nhịp bằng `ATK × 4/15`, cách 0,8 giây.
+  Đòn mới làm mới số nhịp, không cộng dồn nguồn. Lửa còn sau khi Chu Tước ngã
+  nếu còn đồng đội; wipe/chuyển màn xóa lửa. Prep không chạy lửa.
+- Quái 1..4 (HP/ATK): Tiểu Yêu **100/8**, Hồ Ly **260/20**, Thạch Tinh **650/40**,
+  Niên Thú **1400/65**. Đội chưa tiến hóa khó qua màn 3; không bảo đảm mọi seed thắng.
+
+## Hình ảnh và phản hồi
+
+2★ có viền sáng, vòng Polygon2D trong suốt/additive và Tween nhịp scale/alpha.
+3★ có ba lớp vòng, đúng ba chấm sáng quay và Tween bùng tiến hóa, không dùng HDR
+bloom. Sao vẽ bằng đa giác (không phụ thuộc glyph của font Web); tiến độ bản sao/phúc,
+HP/ATK và buff vĩnh viễn hiện ngay trên sân.
+Tên/thanh HP không scale theo aura. Quân đánh lao tới rồi về; quái lóe trắng/rung,
+có số sát thương/hồi máu. Đội hình giữ khoảng trống kể cả ở 3★.
+Màn thắng/thua có nền tối bán trong suốt; nút QUAY/XUẤT TRẬN/CHƠI LẠI cao 96
+đơn vị (48 CSS px tại 360×640).
+
+## Dự án trong bản clone
+
+Giữ `project.godot`, scene vào game `main.tscn`, preset xuất và cấu trúc Godot
+của bản clone `viettran193/linh-thu-slot`. Scene chính nay dùng `scripts/main.gd`;
+quy tắc MVP tách khỏi hiển thị trong `scripts/game_data.gd`, `slot_machine.gd`,
+`unit.gd`, `enemy.gd`, `battle_manager.gd`. Các scene ở `scenes/` dùng chung
+hiển thị hình khối; thay renderer không phải sửa luật.
+
+Mã phiên bản trước ở thư mục gốc, bộ kiểm thử cũ, `audio/`, `web/`, `docs/`
+được giữ nguyên để không mất công việc có sẵn; **MVP không tải ảnh/âm thanh đó
+và không dùng luật xu, save, nâng cấp, pháp bảo của phiên bản cũ**.
+`web/` và `docs/` vẫn là bản cũ. **`web-mvp/` là bản Web MVP dọc**,
+không lưu ván, xu hay âm thanh. Preset Web chỉ đóng gói scene chính và dependency
+MVP; không mang mã game cũ, tests, audio hay các bản Web vào gói game.
+
+## Chạy Web local
 
 ```sh
-python3 -m http.server 8000 --directory web
+# Dùng Godot 4.4.stable và export templates 4.4.stable:
+godot --headless --path . --export-release Web web-mvp/index.html
+python3 -m http.server 8765 --bind 127.0.0.1 --directory web-mvp
 ```
 
-Mở http://localhost:8000/; không mở bằng file://. Preset không dùng luồng WebAssembly nên không cần header cô lập chéo nguồn.
+Mở `http://127.0.0.1:8765/` trong trình duyệt hỗ trợ WebGL 2.
+Không mở `index.html` bằng `file://`. Build không dùng threads nên không cần
+header COOP/COEP. Trên màn hình 360×640, hai nút có vùng chạm 162×48 và 166×48 px;
+khung cao hơn có khoảng đen giữ tỷ lệ. Chưa triển khai công khai.
+Thêm `?seed=42` vào URL để tái lập RNG; native dùng `godot --path . -- --seed=42`.
+Seed chỉ khởi tạo RNG, không ép kết quả, HP hoặc chuyển màn; CHƠI LẠI tạo ván ngẫu nhiên.
 
-## Niên Thú và Pháp Bảo
+## Kiểm tra
 
-Niên Thú xuất hiện mỗi 5 wave. Cứ 5 giây, Gầm lấy 10% máu tối đa của từng linh thú, kể cả tuyến sau. Khi còn dưới 50% HP, Niên Thú đánh nhanh và mạnh hơn 50%.
+```sh
+godot --headless --path . --editor --import --quit
+godot --headless --path . --script tests/mvp_rules.gd
+godot --headless --path . --quit-after 120
+xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --resolution 720x1280 --audio-driver Dummy --max-fps 120 --script tests/mvp_surface.gd
+```
 
-Hạ Niên Thú để chọn một trong tối đa hai Pháp Bảo chưa sở hữu. Pháp Bảo tồn tại đến hết ván; nếu đã có đủ ba món, phần thưởng là 200 xu.
-
-- **Ấn Hỏa:** Chu Tước thiêu đốt gấp đôi.
-- **Trận Đồ:** Mỗi đường chéo thắng triệu hồi hai linh thú thay vì một.
-- **Linh Đan:** Lượt quay thứ 10, 20, 30… được miễn phí, tính từ đầu ván.
-
-## Nâng cấp linh thú
-
-Sau mỗi wave thắng, dùng xu để nâng cấp từng loại linh thú hoặc bỏ qua để vào wave kế. Sau Niên Thú, nhận Pháp Bảo trước rồi mới nâng cấp. Cấp loại bắt đầu ở 1, tối đa 10; giá lên cấp là 75 xu nhân cấp hiện tại. Mỗi lần nâng cấp thêm 4 HP tối đa và 2 công gốc cho toàn bộ linh thú loại đó. Luôn chừa ít nhất 10 xu cho một lượt quay.
-
-## Đội hình, hấp thụ và thăng hạng
-
-Đội hình giữ nguyên khi qua wave, kể cả máu còn lại. Khi đủ 6 quân, quân mới thay con có cấp cá nhân thấp nhất; cùng cấp thì thay con còn ít máu nhất.
-
-Kéo một con lên đồng loại để hiến tế con kéo, cộng 100 XP và một Ấn Ký cho con đích. Trong cùng một lượt quay, mỗi bộ ba đồng loại tự hợp thành một con với 200 XP và hai Ấn Ký. Cấp cá nhân bắt đầu ở 1, lên cấp cần 100 XP × cấp hiện tại và tăng 2 công, 4 HP tối đa. Ấn Ký cộng dồn: Thanh Long +1 công, Huyền Vũ +2 HP tối đa, Chu Tước +1 thiêu đốt, Kỳ Lân +1 hồi máu.
-
-Ở cấp cá nhân 5, chọn một trong hai nhánh vĩnh viễn; sau đó vẫn lên được cấp 10. Hai lựa chọn và hiệu ứng được hiển thị khi thăng hạng.
-
-## Kỹ năng linh thú
-
-Mỗi linh thú tự kích hoạt kỹ năng sau mỗi 3 lượt hành động của chính nó. Xem mô tả trong mục **Xem kỹ năng linh thú** ở chiến trường. Bộ đếm và khiên chỉ tồn tại trong trận hiện tại.
-
-- **Thanh Long — Long Kích:** Thêm sát thương bằng công gốc vào đòn đánh.
-- **Huyền Vũ — Huyền Giáp:** Giảm một nửa sát thương của đòn đánh kế tiếp lên bản thân; không chặn Gầm.
-- **Chu Tước — Phượng Hỏa:** Gấp đôi thiêu đốt ở lượt sau; vẫn được nhân đôi thêm nếu sở hữu Ấn Hỏa.
-- **Kỳ Lân — Linh Vũ:** Hồi thêm máu bằng nửa công gốc cho cả đội còn sống.
+`mvp_rules.gd` kiểm tra 125 bộ ba Wild, mọi payline, gộp/sao/phúc/buff,
+prep bất động, 3 lượt, khóa input, 5 ô, hồi/burn, wipe/thử lại, roster và full run
+seed 42 bằng lượt quay hợp lệ. So sánh nhỏ cùng đội hình không buff ở 1/2/3★
+cho bằng chứng tăng sức mạnh, không phải đánh giá cân bằng trên mọi seed.
+`mvp_surface.gd` bấm nút thật qua bốn màn, kiểm tra next-prep/persistence/overlay,
+sau đó dùng fixture native riêng cho aura 2/3★, khoảng cách, empty-board và thanh HP.
+Native test chạy thời gian thật tới đạn Chu Tước đầu, rồi tăng tốc 20× (game giới hạn delta); không ép grid/HP trong full run.
+Ảnh/log item 4 nằm tại `/tmp/linh-thu-item4/`; browser kiểm chứng riêng bản Web đã xuất.
