@@ -24,18 +24,19 @@ const _TWO_CELL_BASE := 24 # Three editable cells across each of eight paths.
 
 static func draw_grid(rng: RandomNumberGenerator, wild: float = Data.WILD_RATE) -> Array[String]:
 	var regular := 1.0 - clampf(wild, 0.0, 1.0)
-	var quarter := regular * (0.25 / 0.98)
-	var second := 2.0 * quarter
-	var third := 3.0 * quarter
+	var scale := regular / (1.0 - Data.WILD_RATE)
+	var dragon: float = scale * Data.SYMBOL_WEIGHTS.dragon
+	var turtle: float = dragon + scale * Data.SYMBOL_WEIGHTS.turtle
+	var phoenix: float = turtle + scale * Data.SYMBOL_WEIGHTS.phoenix
 	var grid: Array[String] = []
 	grid.resize(9)
 	for cell in 9:
 		var roll := rng.randf()
-		if roll < quarter:
+		if roll < dragon:
 			grid[cell] = "dragon"
-		elif roll < second:
+		elif roll < turtle:
 			grid[cell] = "turtle"
-		elif roll < third:
+		elif roll < phoenix:
 			grid[cell] = "phoenix"
 		elif roll < regular or regular == 1.0:
 			grid[cell] = "qilin"
@@ -82,25 +83,18 @@ static func resolve(grid: Array, streak: int, enabled: bool, rng: RandomNumberGe
 		"grid": resolved_grid,
 		"wins": wins,
 		"repaired": repaired,
-		"pity": repaired > 0 and (force_win or streak >= 8),
+		"pity": repaired > 0 and (force_win or streak >= Data.REPAIR_ODDS.size() - 1),
 	}
 
 static func repair_chance(streak: int) -> float:
-	if streak >= 8:
-		return 1.0
-	match streak:
-		4: return 0.15
-		5: return 0.30
-		6: return 0.50
-		7: return 0.75
-		_: return 0.0
+	return Data.REPAIR_ODDS[clampi(streak, 0, Data.REPAIR_ODDS.size() - 1)]
 
 static func formation(line: int) -> Dictionary:
 	var is_diagonal := line == 3 or line == 4
 	return {
-		"count": 2 if line == 1 else 1,
-		"atk": 1.5 if line == 0 else (1.3 if is_diagonal else 1.0),
-		"hp": 1.5 if line == 2 else (1.3 if is_diagonal else 1.0),
+		"count": Data.NHAN_COUNT if line == 1 else 1,
+		"atk": Data.FORMATION_MAIN if line == 0 else (Data.FORMATION_DIAGONAL if is_diagonal else 1.0),
+		"hp": Data.FORMATION_MAIN if line == 2 else (Data.FORMATION_DIAGONAL if is_diagonal else 1.0),
 	}
 
 static func compare_batch(count: int, wild: float, rng: RandomNumberGenerator, score: Dictionary) -> void:

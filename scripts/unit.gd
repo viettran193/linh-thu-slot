@@ -7,40 +7,46 @@ var slot: int
 var copies := 0
 var stars := 1
 var blessings := 0
+var resale_cap := Data.FUSION_SELL
 var atk_factor := 1.0
 var hp_factor := 1.0
 var max_hp := 0.0
 var hp := 0.0
 var atk := 0.0
 var cooldown := Data.ATTACK_INTERVAL
+var shield := 0.0
+var attack_stacks := 0
+var reborn := false
 
 func _init(unit_id: int, symbol: String, bonus: Dictionary, formation_slot: int = 0) -> void:
 	id = unit_id
 	kind = symbol
 	slot = formation_slot
-	grant_copy(bonus)
+	if Data.BEASTS.has(kind):
+		set_rank(1, 1, bonus)
+	else:
+		stars = 3
+		max_hp = bonus.hp
+		atk = bonus.atk
+		restore()
 
-func grant_copy(bonus: Dictionary) -> void:
-	copies += 1
-	stars = 3 if copies >= 6 else (2 if copies >= 3 else 1)
-	blessings = maxi(0, copies - 6)
+func set_rank(tier: int, progress: int, bonus: Dictionary) -> void:
+	stars = tier
+	copies = progress
 	# Strongest earned factor per axis wins. Repeated lines never compound.
 	atk_factor = maxf(atk_factor, bonus.atk)
 	hp_factor = maxf(hp_factor, bonus.hp)
-	var growth: float = Data.TIER_FACTORS[stars - 1] * (1.0 + 0.15 * blessings)
+	var growth: float = Data.TIER_FACTORS[stars - 1] * (1.0 + blessings * Data.BLESSING_GROWTH)
 	max_hp = Data.BEASTS[kind].hp * growth * hp_factor
 	atk = Data.BEASTS[kind].atk * growth * atk_factor
 	hp = max_hp
 
-func position() -> Vector2:
-	return Data.FORMATION[slot]
-
-func distance_to_enemy() -> float:
-	return position().distance_squared_to(Data.ENEMY_POSITION)
-
 func restore() -> void:
 	hp = max_hp
 	cooldown = Data.ATTACK_INTERVAL
+	shield = 0.0
+	attack_stacks = 0
+	reborn = false
 
 func heal(amount: float) -> float:
 	if hp <= 0.0:
@@ -50,6 +56,9 @@ func heal(amount: float) -> float:
 	return actual
 
 func damage(amount: float) -> float:
+	var blocked := minf(shield, amount)
+	shield -= blocked
+	amount -= blocked
 	var actual := clampf(amount, 0.0, hp)
 	hp -= actual
 	return actual
