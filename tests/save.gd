@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Game = preload("res://main.tscn")
+const LegacyGame = preload("res://main.gd")
 const Slot = preload("res://slot_machine.gd")
 const Relics = preload("res://relics.gd")
 const Combat = preload("res://combat.gd")
@@ -22,7 +22,7 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _open():
-	var game = Game.instantiate()
+	var game = LegacyGame.new()
 	game.save_system = disk
 	root.add_child(game)
 	game.battle_timer.stop()
