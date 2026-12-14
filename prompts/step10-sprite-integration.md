@@ -23,7 +23,7 @@ Tất cả nền trong suốt, alpha cứng (chỉ 0 hoặc 255), đã chuẩn h
 
 1. **Import đúng kiểu pixel art:** Filter = Nearest cho cả 12 texture (hoặc `texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST` trên node hiển thị), tắt Mipmaps, không dùng Linear. Ưu tiên hiển thị ở scale nguyên lần (×1, ×2, ×3); tránh scale lẻ làm pixel chỗ dày chỗ mỏng. Nếu layout hiện tại buộc phải scale lẻ, giữ Nearest và báo lại chỗ đó.
 2. **Ô slot:** mỗi ô hiển thị sprite symbol theo symbol của ô, thay emoji + ô màu. Giữ nền ô tối để Huyền Vũ (xám, viền sáng) đọc rõ.
-3. **Đội hình:** linh thú trong đội (board cap 6) dùng cùng sprite symbol theo loại, thay emoji. Máu/cấp/Imprint hiển thị như cũ.
+3. **Đội hình trong arena phóng to hơn mock:** linh thú trong đội (board cap 6) dùng cùng sprite symbol theo loại, thay emoji, nhưng hiển thị lớn hơn khổ 128 gốc trong arena — mục tiêu chiều cao hiển thị khoảng 160–192px mỗi con (khoảng 1,25–1,5× sprite), sao cho mỗi linh thú đạt khoảng 75–85% chiều cao quái thường và boss vẫn to hơn rõ rệt khoảng 1,5× một linh thú. Ưu tiên scale nguyên lần nếu layout cho phép; nếu buộc scale lẻ để vừa 6 con, giữ Nearest, không méo tỷ lệ, không chồng lấn che máu/cấp/Imprint và báo lại hệ số đã dùng. Neo đáy đội hình thẳng hàng. Huyền Vũ chìm nhất trên nền tối: thêm bóng/đế sáng nhẹ dưới chân linh thú trong arena để tách khỏi nền, không sửa art sprite. Máu/cấp/Imprint hiển thị như cũ.
 4. **Quái thường:** Tiểu Yêu / Hồ Ly / Thạch Tinh hiển thị sprite tương ứng trong `monsters_pixel/`, thay emoji. Sprite quái đã căn đáy với lề 4px — neo theo đáy (bottom-center) để khi đổi quái qua các wave, chân quái không nhảy vị trí.
 5. **Boss Niên Thú:** dùng `nien-thu.png` 192×192. Kiểm tra cách game đang phóng to boss hiện tại (hiệu ứng boss 2x size): sprite boss đã lớn sẵn 1,5× quái thường, nên chỉnh scale hiển thị sao cho boss cuối cùng to hơn quái thường rõ rệt (khoảng 1,5–2× chiều cao) nhưng không tràn khung/che thanh máu boss; đừng nhân chồng 1,5× của sprite với 2× cũ thành quá khổ. Giữ nguyên BOSS HP bar, banner/flash/shake khi boss xuất hiện, Roar và Enrage.
 6. **Giữ nguyên mọi luật chơi:** không sửa trọng số symbol (Thanh Long/Huyền Vũ/Chu Tước .25, Kỳ Lân .23, Linh Châu .02), hidden luck, pity, sát thương, máu, giá nâng cấp, Pháp Bảo, kỹ năng, cấu trúc save. Đây là bước thay hình, không đổi cân bằng.
@@ -36,7 +36,7 @@ Tất cả nền trong suốt, alpha cứng (chỉ 0 hoặc 255), đã chuẩn h
 - Mở game: 5 symbol đúng hình trong ô slot, pixel sắc nét không nhòe, Huyền Vũ đọc rõ trên nền tối.
 - Quay vài lượt: sprite cuộn và dừng đúng ô, không méo tỷ lệ, các con cùng cỡ nhìn.
 - Thắng 1 đường: highlight đúng ô thắng, ô còn lại mờ như cũ.
-- Đội hình có linh thú: sprite thay emoji, máu/cấp đúng.
+- Đội hình có linh thú: sprite thay emoji và lớn hơn khổ 128 trong arena, đủ 6 con không chồng lấn, máu/cấp đúng, Huyền Vũ tách rõ khỏi nền tối.
 - Đánh qua ít nhất 3 wave để thấy đủ Tiểu Yêu, Hồ Ly, Thạch Tinh bằng sprite, chân quái đứng yên một chỗ khi đổi quái.
 - Tới wave boss (wave 5): Niên Thú hiện sprite lớn, không tràn khung, HP bar/banner/Roar/Enrage vẫn chạy.
 - Thắng boss: màn chọn Pháp Bảo hiện đúng icon Ấn Hỏa/Trận Đồ/Linh Đan, chọn được, hiệu ứng áp đúng như cũ.
