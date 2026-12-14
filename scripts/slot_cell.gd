@@ -1,7 +1,6 @@
 extends Node2D
 
 const Symbol = preload("res://scripts/symbol_view.gd")
-const Art = preload("res://scripts/sprite_assets.gd")
 const Palette = preload("res://scripts/festival_palette.gd")
 var icon: Symbol
 var pulse: Tween
@@ -20,10 +19,10 @@ func _ready() -> void:
 	move_child(background, 0)
 	icon = Symbol.new()
 	add_child(icon)
-	icon.scale = Vector2.ONE * 0.85
+	icon.scale = Vector2.ONE * 0.8 # 64 px in an 82 px reel, including space for the pulse.
 
 func set_symbol(kind: String) -> void:
-	icon.set_symbol(Art.ZODIAC_IDS.get(kind, kind), kind == "orb")
+	icon.set_symbol(kind, kind == "orb")
 
 func celebrate() -> void:
 	if pulse != null:

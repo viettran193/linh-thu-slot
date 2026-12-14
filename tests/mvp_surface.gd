@@ -63,9 +63,21 @@ func _run() -> void:
 	expect(game.battle.units.is_empty() and game.views.is_empty() and game.battle.gold == 30, "Fresh Wave 1 has no leftover units")
 	for id in Art.PACK_FILES:
 		expect(Art.texture(id) != null, "Imported pixel art exists for " + id)
-	for id in Art.ZODIAC_IDS.values():
-		expect(Art.texture(id) != null and id not in Art.FLIPPED and id not in Art.FLYING, "Zodiac uses unflipped, grounded sprite " + id)
-	expect(game.cells[0].icon.current_kind == "ty_ran", "Initial reels use Zodiac sprites")
+	expect(Art.PIXEL_FILES.size() == 12, "Five symbols, four enemies and three relics")
+	for id in Art.PIXEL_FILES:
+		var texture := Art.texture(id)
+		expect(texture != null and texture.resource_path == "res://assets/sprites/" + Art.PIXEL_FILES[id], "Pixel sprite loaded: " + id)
+		if texture != null:
+			var side := 192 if id == "nien_thu" else 128
+			expect(texture.get_size() == Vector2(side, side) and not texture.get_image().has_mipmaps(), "Original size, no mipmaps: " + id)
+	expect(game.cells[0].icon.current_kind == "dragon", "Initial reels use Four Symbols")
+	for kind in Data.SYMBOLS:
+		game.cells[0].set_symbol(kind)
+		var sprite: Sprite2D = game.cells[0].icon.art
+		expect(sprite.texture == Art.texture(Art.asset_id(kind)) and sprite.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Nearest reel sprite: " + kind)
+	game.cells[0].set_symbol(game.battle.grid[0])
+	for id in [Data.AN_HOA, Data.LINH_DAN, Data.TRAN_DO]:
+		expect(game.relic_slots[id].icon.art.texture == Art.texture(id), "Tray uses pixel icon: " + id)
 	expect(not game.fusion_button.disabled and "3 SAO" in game.fusion_button.text, "Fresh run shows the Fusion requirement")
 	var all_forms: Dictionary = {}
 	for kind in Data.BEAST_KEYS:
@@ -117,6 +129,11 @@ func _run() -> void:
 		_observe_effects()
 		if game.battle.phase == Battle.Phase.PREP and not visited_moods.has(game.battle.wave):
 			visited_moods[game.battle.wave] = true
+			var monster: Sprite2D = game.enemy_view.symbol.art
+			var enemy_id: String = Data.WAVES[game.battle.wave - 1].sprite
+			expect(monster.texture == Art.texture(enemy_id), "Enemy sprite for wave %d" % game.battle.wave)
+			var foot := monster.to_global(Vector2(0, monster.get_rect().end.y - Art.FOOT_PADDING))
+			expect(is_equal_approx(foot.y, Layout.ENEMY_POSITION.y + Actor.ENEMY_FLOOR), "Stable foot anchor: " + enemy_id)
 			expect(game.audio.boss_mood == (game.battle.wave in [7, 14, 21]), "Correct music at wave %d" % game.battle.wave)
 
 		if saw_projectile and Engine.time_scale == 1.0:
@@ -137,7 +154,10 @@ func _run() -> void:
 				await capture("04-legal-evolution")
 				saved_evolution = true
 		if game.battle.wave == 21 and not saved_boss:
-			expect(game.enemy_view.symbol.scale.x > Actor.UNIT_SCALE * 2.0, "Boss is more than twice the normal sprite scale")
+			var boss: Sprite2D = game.enemy_view.symbol.art
+			var height := boss.scale.y * Art.ENEMY_HEIGHT.nien_thu
+			expect(boss.texture == Art.texture("nien_thu") and height >= 1.5 * Actor.ENEMY_HEIGHT and height <= 2.0 * Actor.ENEMY_HEIGHT, "Boss height uses opaque bounds without stacking multipliers")
+			expect(game.enemy_view.inspection_area().end.y < Layout.ARENA.end.y, "Boss hitbox and HP fit the arena")
 			expect(game.enemy_view.caption.get_global_rect().position.y > game.enemy_view.bar.get_global_rect().end.y, "Boss HP text clears its health bar")
 			await capture("05-boss")
 			saved_boss = true
@@ -148,6 +168,12 @@ func _run() -> void:
 			expect(game.form_panel.visible and not game.form_panel.close_button.visible, "Relic reward is a mandatory modal")
 			expect(game.spin_button.disabled and game.deploy_button.disabled, "Relic reward locks combat and spins")
 			expect(game.form_panel.relic_buttons.size() == 5 - Data.RELIC_REWARD_WAVES.find(reward_wave), "Reward excludes already claimed relics")
+			var options: Array[String] = game.battle.available_relics()
+			for index in options.size():
+				var id := options[index]
+				if Art.PIXEL_FILES.has(id):
+					var choice: Button = game.form_panel.relic_buttons[index]
+					expect(choice.icon == Art.texture(id) and choice.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Reward card uses pixel icon: " + id)
 			await capture("16-relic-reward-%d" % game.battle.wave)
 			await click(game.form_panel.relic_buttons[0])
 			expect(not game.form_panel.visible and game.relic_count.text == "Pháp Bảo %d/5" % (Data.RELIC_REWARD_WAVES.find(reward_wave) + 1), "Choosing relic at wave %d closes modal and updates tray (visible=%s, tray=%s)" % [reward_wave, game.form_panel.visible, game.relic_count.text])
@@ -186,9 +212,9 @@ func _run() -> void:
 	game._handle_events()
 	game._sync_views()
 	for unit in game.battle.units:
-		var zodiac: Actor = game.views[unit.id]
-		expect(zodiac.symbol.current_kind == Art.ZODIAC_IDS[unit.kind] and not zodiac.symbol.art.flip_h, "1-star arena unit uses its own Zodiac sprite")
-		expect(is_equal_approx(zodiac.symbol.scale.x, Actor.UNIT_SCALE * Actor.TIER_SCALE[0]), "Zodiac arena scale is 0.85× the 2-star scale")
+		var beast: Actor = game.views[unit.id]
+		expect(beast.symbol.current_kind == unit.kind and beast.symbol.art.texture == Art.texture(Art.asset_id(unit.kind)), "1-star arena unit matches its reel sprite")
+		expect(is_equal_approx(beast.symbol.scale.x, Actor.UNIT_SCALE * Actor.TIER_SCALE[0]), "1-star arena scale is 0.85× the 2-star scale")
 	for kind in ["dragon", "turtle", "phoenix", "qilin"]:
 		var target = game.battle.units.filter(func(u): return u.kind == kind)[0]
 		for copy in 2:
@@ -203,7 +229,7 @@ func _run() -> void:
 		var view = game.views[unit.id]
 		expect(view.aura.get_child_count() == 1 and view.orbits.get_child_count() == 0, "Tier two has Polygon2D aura but no orbit dots")
 		expect(view.star_marks.rating == 2 and view.caption == null and view.pulse != null, "Two earned pips and a transient evolution pulse without arena text")
-		expect(view.symbol.current_kind == unit.kind, "2-star unit transforms to its Four Symbol sprite")
+		expect(view.symbol.current_kind == unit.kind, "2-star unit retains its Four Symbol sprite")
 	expect(game.evolution_banner.text == "Thanh Long 2★ - ĐỘ KIẾP!" and "fusion_fanfare" in heard, "2-star transformation cues beam and fanfare")
 	await capture("08-fixture-two-stars")
 	for frame in 570:

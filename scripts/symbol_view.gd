@@ -50,6 +50,7 @@ func _ready() -> void:
 	letter.add_theme_color_override("font_color", Color("101827"))
 	motion.add_child(letter)
 	art = Sprite2D.new()
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	motion.add_child(art)
 	set_symbol("dragon")
 
@@ -62,7 +63,7 @@ func set_symbol(kind: String, idle: bool = false) -> void:
 	art.texture = Art.texture(id)
 	art.flip_h = id in Art.FLIPPED
 	art.visible = art.texture != null
-	# 48px images fit the existing symbol envelope without stretching.
+	# Fit the existing envelope without stretching. Enemy views anchor the feet separately.
 	if art.visible:
 		art.scale = Vector2.ONE * (80.0 * float(Art.VISUAL_SCALE.get(id, 1.0)) / maxf(art.texture.get_width(), art.texture.get_height()))
 	shape.visible = not art.visible
@@ -88,7 +89,9 @@ func set_symbol(kind: String, idle: bool = false) -> void:
 	outline.default_color = Color("eddcff") if kind == "orb" else COLORS[kind].lightened(0.25)
 	outline.width = 4.0 if kind == "orb" else 1.5
 	letter.add_theme_color_override("font_color", Color("fff7ff") if kind == "orb" else Color("101827"))
-	letter.text = LETTERS[kind]
+	# On Web without an emoji font, keep the MVP shape + letter fallback.
+	var glyph := "" if art.visible else Art.fallback_icon(id, letter.get_theme_font("font"))
+	letter.text = LETTERS[kind] if glyph.is_empty() else glyph
 	_update_idle()
 
 func _update_idle() -> void:

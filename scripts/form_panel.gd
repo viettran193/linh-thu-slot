@@ -7,6 +7,7 @@ signal wild_requested(level: int)
 
 const Data = preload("res://scripts/game_data.gd")
 const Battle = preload("res://scripts/battle_manager.gd")
+const Art = preload("res://scripts/sprite_assets.gd")
 const Symbol = preload("res://scripts/symbol_view.gd")
 const Palette = preload("res://scripts/festival_palette.gd")
 const GOLD := Palette.GOLD
@@ -77,6 +78,15 @@ func open_relic_reward(wave: int, options: Array[String], gold: int, bonus: int)
 	for id in options:
 		var relic: Dictionary = Data.RELICS[id]
 		var choice := _button(content, relic.name, 86)
+		if Art.PIXEL_FILES.has(id):
+			choice.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			choice.expand_icon = true
+			choice.add_theme_constant_override("icon_max_width", 64)
+			choice.icon = Art.texture(id)
+			if choice.icon == null:
+				var glyph := Art.fallback_icon(id, choice.get_theme_font("font"))
+				if not glyph.is_empty():
+					choice.text = glyph + " " + relic.name
 		choice.pressed.connect(func() -> void: relic_requested.emit(id))
 		relic_buttons.append(choice)
 		_label(content, relic.effect, 24, INK)

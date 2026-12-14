@@ -7,7 +7,9 @@ const Palette = preload("res://scripts/festival_palette.gd")
 const Pixels = preload("res://scripts/hud_pixels.gd")
 const UNIT_BOUNDS := Rect2(-58, -50, 116, 118)
 const UNIT_SCALE := 0.72
-const BOSS_SCALE := 2.15
+const ENEMY_FLOOR := 30.0 # Constant baseline relative to the spawn point.
+const ENEMY_HEIGHT := 58.0
+const MAX_ENEMY_SCALE := 1.8
 const TIER_SCALE := [0.85, 1.0, 1.15]
 var body: Node2D
 var symbol: Symbol
@@ -71,9 +73,17 @@ func setup_enemy(enemy_kind: String, size_factor: float, tint: Color) -> void:
 	symbol = Symbol.new()
 	body.add_child(symbol)
 	symbol.set_symbol(enemy_kind, true)
-	symbol.scale = Vector2.ONE * UNIT_SCALE * size_factor
+	# Use visible height, not texture size × boss multiplier. Keep the pivot
+	# at the feet through the existing idle tween and centre effects on the actor.
+	enemy_radius = roundf(ENEMY_HEIGHT * minf(size_factor, MAX_ENEMY_SCALE) / 2.0)
+	position.y += ENEMY_FLOOR - enemy_radius
+	if symbol.art.visible and Art.ENEMY_HEIGHT.has(enemy_kind):
+		symbol.art.scale = Vector2.ONE * (2.0 * enemy_radius / Art.ENEMY_HEIGHT[enemy_kind])
+		symbol.art.offset.y = Art.FOOT_PADDING - symbol.art.texture.get_height() / 2.0
+		symbol.position.y = enemy_radius
+	else:
+		symbol.scale = Vector2.ONE * (enemy_radius / 40.0)
 	symbol.modulate = tint
-	enemy_radius = ceilf(40.0 * symbol.scale.y)
 	bar.position = Vector2(-60, enemy_radius + 10)
 	bar.size = Vector2(120, 7)
 	caption = _label(Vector2(-56, enemy_radius + 20), Vector2(112, 28), 20)
@@ -90,7 +100,7 @@ func update_unit(unit) -> void:
 func inspection_area() -> Rect2:
 	var bounds := UNIT_BOUNDS
 	if is_enemy:
-		var width := maxf(enemy_radius + 12.0, 64.0)
+		var width := maxf(enemy_radius * 1.5 + 8.0, 64.0)
 		bounds = Rect2(-width, -enemy_radius - 10.0, width * 2.0, enemy_radius * 2.0 + 58.0)
 	return Rect2(position + bounds.position * scale, bounds.size * scale)
 
@@ -132,7 +142,7 @@ func set_tier(tier: int) -> void:
 		return
 	var evolved := stars > 0 and tier > stars
 	stars = tier
-	symbol.set_symbol(Art.ZODIAC_IDS.get(kind, kind) if stars == 1 else kind, true)
+	symbol.set_symbol(kind, true)
 	if pulse != null:
 		pulse.kill()
 	if burst != null:
@@ -198,9 +208,7 @@ func attack() -> void:
 	var direction := -1.0 if is_enemy else 1.0
 	action_motion = create_tween()
 	action_motion.tween_property(body, "position:x", direction * 18.0, 0.09)
-	action_motion.parallel().tween_property(body, "rotation", direction * 0.12, 0.09)
 	action_motion.tween_property(body, "position:x", 0.0, 0.12)
-	action_motion.parallel().tween_property(body, "rotation", 0.0, 0.12)
 
 func hit() -> void:
 	if defeated:
@@ -236,7 +244,7 @@ func _set_defeated(value: bool) -> void:
 	_reset_motion()
 	if defeated:
 		fall = create_tween()
-		fall.tween_property(body, "rotation", -0.30 if is_enemy else 0.30, 0.28)
+		fall.tween_property(body, "position:y", 6.0, 0.28)
 		fall.parallel().tween_property(body, "modulate:a", 0.28, 0.28)
 	else:
 		body.modulate.a = 1.0
